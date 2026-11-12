@@ -561,6 +561,11 @@ assign icache_resp_access_fault = 1'b0;
 sargantana_vidriol_pkg::pma_t ipma;
 logic addr_is_nc;
 logic[PHY_VIRT_MAX_ADDR_SIZE-1:0] ipaddr;
+
+`ICACHE_PKG_NAME::treq_t itlb_treq;
+assign icache_tlb_req_valid  = itlb_treq.valid   ;
+assign icache_tlb_req_vpn  = itlb_treq.xaddr[PHY_VIRT_MAX_ADDR_SIZE-1:ICACHE_INDEX_SIZE];
+
 assign ipaddr = icache_en_translation ? {icache_tlb_resp_ppn,{ICACHE_INDEX_SIZE{1'b0}}} : itlb_treq.xaddr[PHY_VIRT_MAX_ADDR_SIZE-1:0] ;
 // Checker for address non-cacheable
 assign addr_is_nc = is_inside_IO_sections(DracCfg, {{{64-drac_pkg::PHY_ADDR_SIZE}{1'b0}},ipaddr})
@@ -585,7 +590,7 @@ assign icache_resp_valid        = icache_resp.valid      ;
 assign icache_resp_data         = icache_resp.data       ;
 // assign imem_cpu_resp_addr       = icache_resp.xaddr[ADDR_SIZE-1:0]; // Apparently unused
 assign icache_resp_xcpt         = icache_resp.xcpt_valid ;
-assign icache_resp_xcpt_cause   = icache_resp.xcpt_cause ;
+assign icache_resp_xcpt_cause   = exception_cause_t'(icache_resp.xcpt_cause) ;
 assign icache_resp_access_xcpt  = icache_resp_xcpt & (icache_resp_xcpt_cause == INSTR_ACCESS_FAULT);
 // assign imem_cpu_resp_pma        = icache_resp.pma        ; // Not implemented yet
 assign icache_nc_valid            = icache_resp.nc_resp    ;
@@ -594,10 +599,6 @@ assign icache_resp_guest_ppn  = icache_resp.guest_ppn ;
 assign icache_resp_guest_xcpt = icache_resp.guest_xcpt_valid;
 
 assign icache_nc_data           = {(ICACHELINE_SIZE/64){icache_resp_data[63:0]}}; // 64 bits is the size of the non-cacheable cache-line
-
-`ICACHE_PKG_NAME::treq_t itlb_treq;
-assign icache_tlb_req_valid  = itlb_treq.valid   ;
-assign icache_tlb_req_vpn  = itlb_treq.xaddr[PHY_VIRT_MAX_ADDR_SIZE-1:ICACHE_INDEX_SIZE];
 
 logic [PHY_VIRT_MAX_ADDR_SIZE-1:0] icache_tlb_resp_paddr;
 logic                              icache_tlb_resp_not_mapped;
