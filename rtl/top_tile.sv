@@ -252,7 +252,7 @@ logic                            icache_resp_xcpt;
 exception_cause_t                icache_resp_xcpt_cause;
 logic                            icache_resp_access_xcpt;
 logic                            icache_resp_guest_xcpt;
-logic [ICACHE_PPN_SIZE-1:0]      icache_resp_guest_ppn;
+logic [drac_pkg::PPN_SIZE-1:0]   icache_resp_guest_ppn;
 
 logic                            nc_fetch_resp_valid;
 logic [ICACHELINE_SIZE-1:0]      nc_fetch_resp_data;
@@ -266,7 +266,7 @@ logic                            icache_tlb_resp_xcpt;
 exception_cause_t                icache_tlb_resp_xcpt_cause;
 logic                            icache_tlb_resp_access_fault;
 logic                            icache_tlb_resp_guest_xcpt;
-logic [ICACHE_PPN_SIZE-1:0]      icache_tlb_resp_guest_ppn;
+logic [drac_pkg::PPN_SIZE-1:0]   icache_tlb_resp_guest_ppn;
 
 logic                            icache_tlb_req_valid;
 logic [ICACHE_VPN_SIZE-1:0]      icache_tlb_req_vpn;
@@ -497,6 +497,10 @@ end
 
 assign icache_resp_access_xcpt = icache_resp_xcpt & vidriol_dis_nomap_q & ~vidriol_dis_page_q;
 
+// The legacy cache still carries guest PPNs at its physical PPN width.
+logic [ICACHE_PPN_SIZE-1:0] legacy_icache_resp_guest_ppn;
+assign icache_resp_guest_ppn = drac_pkg::PPN_SIZE'(legacy_icache_resp_guest_ppn);
+
 sargantana_top_icache # (
     .KILL_RESP          ( 1'b1          ),
     .LINES_256          ( 1'b0          ),
@@ -522,7 +526,7 @@ sargantana_top_icache # (
     .icache_resp_ready_o        (icache_resp_ready),
     .icache_resp_valid_o        (icache_resp_valid),
     .icache_resp_data_o         (icache_resp_data),
-    .icache_resp_guest_ppn_o    (icache_resp_guest_ppn),
+    .icache_resp_guest_ppn_o    (legacy_icache_resp_guest_ppn),
     .icache_resp_xcpt_o         (icache_resp_xcpt),
     .icache_resp_vaddr_o        ( /* unused */),
     .icache_resp_xcpt_g_o       (icache_resp_guest_xcpt),
@@ -530,7 +534,7 @@ sargantana_top_icache # (
     .mmu_tresp_miss_i           (icache_tlb_resp_miss),
     .mmu_tresp_ptw_v_i          (icache_tlb_resp_ptw_v),
     .mmu_tresp_ppn_i            (icache_tlb_resp_ppn),
-    .mmu_tresp_guest_ppn_i      (icache_tlb_resp_guest_ppn),
+    .mmu_tresp_guest_ppn_i      (icache_tlb_resp_guest_ppn[ICACHE_PPN_SIZE-1:0]),
     .mmu_tresp_xcpt_i           (vidriol_dis_resp_xcpt),
     .mmu_tresp_xcpt_g_i         (icache_tlb_resp_guest_xcpt),
 
