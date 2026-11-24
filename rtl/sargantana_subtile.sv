@@ -87,13 +87,13 @@ module sargantana_subtile
     input  logic                            icache_resp_xcpt_i,
     input  logic                            icache_resp_access_xcpt_i,
     input  logic                            icache_resp_guest_xcpt_i,
-    input  logic [ICACHE_PPN_SIZE-1:0]      icache_resp_guest_ppn_i,
+    input  logic [drac_pkg::PPN_SIZE-1:0]   icache_resp_guest_ppn_i,
 
     // iTLB interface
     output logic                            icache_tlb_resp_miss_o,
     output logic                            icache_tlb_resp_ptw_v_o,
     output logic [ICACHE_PPN_SIZE-1:0]      icache_tlb_resp_ppn_o,
-    output logic [ICACHE_PPN_SIZE-1:0]      icache_tlb_resp_guest_ppn_o,
+    output logic [drac_pkg::PPN_SIZE-1:0]   icache_tlb_resp_guest_ppn_o,
     output logic                            icache_tlb_resp_xcpt_o,
     output logic                            icache_tlb_resp_access_fault_o,
     output logic                            icache_tlb_resp_guest_xcpt_o,
@@ -230,7 +230,7 @@ assign icache_itlb_comm.g_enable        = en_g_translation && v_mode;
 assign icache_tlb_resp_miss_o  = itlb_icache_comm.resp.miss;
 assign icache_tlb_resp_ptw_v_o = itlb_icache_comm.tlb_ready;
 assign icache_tlb_resp_ppn_o   = itlb_icache_comm.resp.ppn[ICACHE_PPN_SIZE-1:0];
-assign icache_tlb_resp_guest_ppn_o = itlb_icache_comm.resp.guest_ppn[ICACHE_PPN_SIZE-1:0];
+assign icache_tlb_resp_guest_ppn_o = itlb_icache_comm.resp.guest_ppn;
 assign icache_tlb_resp_xcpt_o  = itlb_icache_comm.resp.xcpt.fetch;
 assign icache_tlb_resp_access_fault_o = itlb_icache_comm.resp.access_fault;
 assign icache_tlb_resp_guest_xcpt_o = itlb_icache_comm.resp.guest_xcpt.fetch;
@@ -321,8 +321,6 @@ top_drac #(
 );
 
 // *** iCache Interface ***
-logic [drac_pkg::PPN_SIZE-1:0]      icache_resp_guest_ppn_int;
-assign icache_resp_guest_ppn_int = {'0, icache_resp_guest_ppn_i};
 
 icache_interface icache_interface_inst(
     .clk_i(clk_i),
@@ -335,7 +333,7 @@ icache_interface icache_interface_inst(
     .tlb_resp_xcp_if_i          ( icache_resp_xcpt_i  ),
     .tlb_resp_xcp_access_i      ( icache_resp_access_xcpt_i ),
     .tlb_resp_guest_xcp_if_i    ( icache_resp_guest_xcpt_i ),
-    .icache_req_guest_ppn_i     ( icache_resp_guest_ppn_int ),
+    .icache_req_guest_ppn_i     ( icache_resp_guest_ppn_i ),
     .en_translation_i           ( en_translation      ),
 
     // Outputs ICache
