@@ -7,6 +7,7 @@ include:
     ref: master
     file:
       - scripts/ci/jobs.yml
+      - scripts/ci/rules.yml
 
 ## This workflow avoids duplicate pipelines when there is an open merge request (commit_branch + merge_request) 
 ## so only the open merge request will be executed and not the commit_branch. PIPELINE_BRANCH will be used to refer to
