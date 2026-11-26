@@ -264,6 +264,7 @@ logic                            icache_tlb_resp_ptw_v;
 logic [ICACHE_PPN_SIZE-1:0]      icache_tlb_resp_ppn;
 logic                            icache_tlb_resp_xcpt;
 exception_cause_t                icache_tlb_resp_xcpt_cause;
+logic                            icache_tlb_resp_access_fault;
 logic                            icache_tlb_resp_guest_xcpt;
 logic [ICACHE_PPN_SIZE-1:0]      icache_tlb_resp_guest_ppn;
 
@@ -605,7 +606,10 @@ assign icache_tlb_resp_paddr = {icache_tlb_resp_ppn, itlb_treq.xaddr[ICACHE_INDE
 assign icache_tlb_resp_not_mapped = icache_tlb_resp_ptw_v & icache_tlb_req_valid & ~icache_tlb_resp_miss
                                   & ~is_inside_mapped_sections(DracCfg, icache_tlb_resp_paddr);
 
-assign icache_tlb_resp_xcpt_cause = icache_tlb_resp_xcpt       ? INSTR_PAGE_FAULT   :
+// The iTLB qualifies xcpt with access_fault when the walk stopped on a page-table
+// read outside mapped memory, in any stage (sargantana#113 item 16).
+assign icache_tlb_resp_xcpt_cause = icache_tlb_resp_xcpt       ? (icache_tlb_resp_access_fault ? INSTR_ACCESS_FAULT
+                                                                                               : INSTR_PAGE_FAULT) :
                                     icache_tlb_resp_not_mapped ? INSTR_ACCESS_FAULT :
                                                                  exception_cause_t'(0);
 
