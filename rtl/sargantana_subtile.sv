@@ -92,7 +92,7 @@ module sargantana_subtile
     // iTLB interface
     output logic                            icache_tlb_resp_miss_o,
     output logic                            icache_tlb_resp_ptw_v_o,
-    output logic [ICACHE_PPN_SIZE-1:0]      icache_tlb_resp_ppn_o,
+    output logic [drac_pkg::PPN_SIZE-1:0]   icache_tlb_resp_ppn_o,
     output logic [drac_pkg::PPN_SIZE-1:0]   icache_tlb_resp_guest_ppn_o,
     output logic                            icache_tlb_resp_xcpt_o,
     output logic                            icache_tlb_resp_access_fault_o,
@@ -229,7 +229,9 @@ assign icache_itlb_comm.g_enable        = en_g_translation && v_mode;
 
 assign icache_tlb_resp_miss_o  = itlb_icache_comm.resp.miss;
 assign icache_tlb_resp_ptw_v_o = itlb_icache_comm.tlb_ready;
-assign icache_tlb_resp_ppn_o   = itlb_icache_comm.resp.ppn[ICACHE_PPN_SIZE-1:0];
+// Full PPN: the tile checks the whole translated address against the memory map
+// before cutting it to the I-cache width.
+assign icache_tlb_resp_ppn_o   = itlb_icache_comm.resp.ppn;
 assign icache_tlb_resp_guest_ppn_o = itlb_icache_comm.resp.guest_ppn;
 assign icache_tlb_resp_xcpt_o  = itlb_icache_comm.resp.xcpt.fetch;
 assign icache_tlb_resp_access_fault_o = itlb_icache_comm.resp.access_fault;

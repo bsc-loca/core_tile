@@ -261,7 +261,9 @@ logic [PHY_VIRT_MAX_ADDR_SIZE-1:0] nc_fetch_req_addr;
 
 logic                            icache_tlb_resp_miss;
 logic                            icache_tlb_resp_ptw_v;
-logic [ICACHE_PPN_SIZE-1:0]      icache_tlb_resp_ppn;
+logic [drac_pkg::PPN_SIZE-1:0]   icache_tlb_resp_ppn;   // full PPN from the iTLB
+logic [ICACHE_PPN_SIZE-1:0]      icache_tlb_resp_ppn_ic; // PPN at the I-cache width
+assign icache_tlb_resp_ppn_ic = icache_tlb_resp_ppn[ICACHE_PPN_SIZE-1:0];
 logic                            icache_tlb_resp_xcpt;
 exception_cause_t                icache_tlb_resp_xcpt_cause;
 logic                            icache_tlb_resp_guest_xcpt;
@@ -479,7 +481,7 @@ logic                         vidriol_dis_resp_xcpt;
 
 assign vidriol_dis_idx = icache_req_valid ? icache_req_idx : vidriol_dis_idx_q;
 assign vidriol_dis_nomap = icache_tlb_resp_ptw_v & ~icache_tlb_resp_miss &
-                        ~is_inside_mapped_sections(DracCfg, {icache_tlb_resp_ppn, vidriol_dis_idx});
+                        ~is_inside_mapped_sections(DracCfg, 64'({icache_tlb_resp_ppn, vidriol_dis_idx}));
 assign vidriol_dis_resp_xcpt = icache_tlb_resp_xcpt | vidriol_dis_nomap;
 
 always_ff @(posedge clk_i or negedge rstn_i) begin
@@ -532,7 +534,7 @@ sargantana_top_icache # (
 
     .mmu_tresp_miss_i           (icache_tlb_resp_miss),
     .mmu_tresp_ptw_v_i          (icache_tlb_resp_ptw_v),
-    .mmu_tresp_ppn_i            (icache_tlb_resp_ppn),
+    .mmu_tresp_ppn_i            (icache_tlb_resp_ppn_ic),
     .mmu_tresp_guest_ppn_i      (icache_tlb_resp_guest_ppn[ICACHE_PPN_SIZE-1:0]),
     .mmu_tresp_xcpt_i           (vidriol_dis_resp_xcpt),
     .mmu_tresp_xcpt_g_i         (icache_tlb_resp_guest_xcpt),
@@ -565,7 +567,7 @@ assign icache_resp_access_fault = 1'b0;
 sargantana_vidriol_pkg::pma_t ipma;
 logic addr_is_nc;
 logic[PHY_VIRT_MAX_ADDR_SIZE-1:0] ipaddr;
-assign ipaddr = icache_en_translation ? {icache_tlb_resp_ppn,{ICACHE_INDEX_SIZE{1'b0}}} : itlb_treq.xaddr[PHY_VIRT_MAX_ADDR_SIZE-1:0] ;
+assign ipaddr = icache_en_translation ? {icache_tlb_resp_ppn_ic,{ICACHE_INDEX_SIZE{1'b0}}} : itlb_treq.xaddr[PHY_VIRT_MAX_ADDR_SIZE-1:0] ;
 // Checker for address non-cacheable
 assign addr_is_nc = is_inside_IO_sections(DracCfg, {{{64-drac_pkg::PHY_ADDR_SIZE}{1'b0}},ipaddr})
                   | range_check(DracCfg.InitBROMBase, DracCfg.InitBROMEnd, {{{64-PHY_ADDR_SIZE}{1'b0}},ipaddr})
@@ -603,11 +605,12 @@ assign icache_nc_data           = {(ICACHELINE_SIZE/64){icache_resp_data[63:0]}}
 assign icache_tlb_req_valid  = itlb_treq.valid   ;
 assign icache_tlb_req_vpn  = itlb_treq.xaddr[PHY_VIRT_MAX_ADDR_SIZE-1:ICACHE_INDEX_SIZE];
 
-logic [PHY_VIRT_MAX_ADDR_SIZE-1:0] icache_tlb_resp_paddr;
+// Full translated address: a PPN above the I-cache width must fault, not alias.
+logic [drac_pkg::PPN_SIZE+ICACHE_INDEX_SIZE-1:0] icache_tlb_resp_paddr;
 logic                              icache_tlb_resp_not_mapped;
 assign icache_tlb_resp_paddr = {icache_tlb_resp_ppn, itlb_treq.xaddr[ICACHE_INDEX_SIZE-1:0]};
 assign icache_tlb_resp_not_mapped = icache_tlb_resp_ptw_v & icache_tlb_req_valid & ~icache_tlb_resp_miss
-                                  & ~is_inside_mapped_sections(DracCfg, icache_tlb_resp_paddr);
+                                  & ~is_inside_mapped_sections(DracCfg, 64'(icache_tlb_resp_paddr));
 
 assign icache_tlb_resp_xcpt_cause = icache_tlb_resp_xcpt       ? INSTR_PAGE_FAULT   :
                                     icache_tlb_resp_not_mapped ? INSTR_ACCESS_FAULT :
@@ -617,7 +620,7 @@ assign icache_tlb_resp_xcpt_cause = icache_tlb_resp_xcpt       ? INSTR_PAGE_FAUL
 assign itlb_tresp = '{
     miss             : icache_tlb_resp_miss        ,
     ptw_v            : icache_tlb_resp_ptw_v   ,
-    ppn              : icache_tlb_resp_ppn     ,
+    ppn              : icache_tlb_resp_ppn_ic  ,
     xcpt_valid       : icache_tlb_resp_xcpt | icache_tlb_resp_not_mapped ,
     xcpt_cause       : icache_tlb_resp_xcpt_cause,
     guest_ppn        : icache_tlb_resp_guest_ppn ,
