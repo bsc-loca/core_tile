@@ -164,8 +164,8 @@ uvm-prepare:
   extends: .uvm-prepare
   stage: linting
   rules:
-    - !reference [.rules_uvm_scheduled]
-    - !reference [.rules_uvm_smoke]
+    - !reference [.uvm_rules_scheduled]
+    - !reference [.uvm_rules_default]
 
 build-uvm:
   extends:
@@ -173,8 +173,8 @@ build-uvm:
     - .uvm-build
   stage: building
   rules:
-    - !reference [.rules_uvm_scheduled]
-    - !reference [.rules_uvm_smoke]
+    - !reference [.uvm_rules_scheduled]
+    - !reference [.uvm_rules_default]
   needs:
     - uvm-prepare
   variables:
@@ -307,7 +307,7 @@ uvm-regression:
     - .uvm-regression
   stage: simulation
   rules:
-    - !reference [.rules_uvm_smoke]
+    - !reference [.uvm_rules_default]
   needs:
     - build-uvm
 
