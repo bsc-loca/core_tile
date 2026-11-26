@@ -253,6 +253,8 @@ exception_cause_t                icache_resp_xcpt_cause;
 logic                            icache_resp_access_xcpt;
 logic                            icache_resp_guest_xcpt;
 logic [drac_pkg::PPN_SIZE-1:0]   icache_resp_guest_ppn;
+logic                            icache_resp_guest_implicit;
+logic [11:0]                     icache_resp_guest_pte_off;
 
 logic                            nc_fetch_resp_valid;
 logic [ICACHELINE_SIZE-1:0]      nc_fetch_resp_data;
@@ -268,6 +270,8 @@ logic                            icache_tlb_resp_xcpt;
 exception_cause_t                icache_tlb_resp_xcpt_cause;
 logic                            icache_tlb_resp_guest_xcpt;
 logic [drac_pkg::PPN_SIZE-1:0]   icache_tlb_resp_guest_ppn;
+logic                            icache_tlb_resp_guest_implicit;
+logic [11:0]                     icache_tlb_resp_guest_pte_off;
 
 logic                            icache_tlb_req_valid;
 logic [ICACHE_VPN_SIZE-1:0]      icache_tlb_req_vpn;
@@ -348,11 +352,15 @@ sargantana_subtile #(
     .icache_resp_access_xcpt_i(icache_resp_access_xcpt),
     .icache_resp_guest_xcpt_i(icache_resp_guest_xcpt),
     .icache_resp_guest_ppn_i(icache_resp_guest_ppn),
+    .icache_resp_guest_implicit_i(icache_resp_guest_implicit),
+    .icache_resp_guest_pte_off_i(icache_resp_guest_pte_off),
 
     .icache_tlb_resp_miss_o(icache_tlb_resp_miss),
     .icache_tlb_resp_ptw_v_o(icache_tlb_resp_ptw_v),
     .icache_tlb_resp_ppn_o(icache_tlb_resp_ppn),
     .icache_tlb_resp_guest_ppn_o(icache_tlb_resp_guest_ppn),
+    .icache_tlb_resp_guest_implicit_o(icache_tlb_resp_guest_implicit),
+    .icache_tlb_resp_guest_pte_off_o(icache_tlb_resp_guest_pte_off),
     .icache_tlb_resp_xcpt_o(icache_tlb_resp_xcpt),
     .icache_tlb_resp_access_fault_o(icache_tlb_resp_access_fault),
     .icache_tlb_resp_guest_xcpt_o(icache_tlb_resp_guest_xcpt),
@@ -501,6 +509,10 @@ assign icache_resp_access_xcpt = icache_resp_xcpt & vidriol_dis_nomap_q & ~vidri
 // The legacy cache still carries guest PPNs at its physical PPN width.
 logic [ICACHE_PPN_SIZE-1:0] legacy_icache_resp_guest_ppn;
 assign icache_resp_guest_ppn = drac_pkg::PPN_SIZE'(legacy_icache_resp_guest_ppn);
+// The legacy cache does not carry the implicit-access qualifier: such fetch guest faults
+// report the fetch page's GPA in this configuration (sargantana#123).
+assign icache_resp_guest_implicit = 1'b0;
+assign icache_resp_guest_pte_off  = '0;
 
 sargantana_top_icache # (
     .KILL_RESP          ( 1'b1          ),
@@ -597,6 +609,8 @@ assign icache_resp_access_xcpt  = icache_resp_xcpt & (icache_resp_xcpt_cause == 
 assign icache_nc_valid            = icache_resp.nc_resp    ;
 // Hypervisor implementation
 assign icache_resp_guest_ppn  = icache_resp.guest_ppn ;
+assign icache_resp_guest_implicit = icache_resp.guest_implicit;
+assign icache_resp_guest_pte_off  = icache_resp.guest_pte_off;
 assign icache_resp_guest_xcpt = icache_resp.guest_xcpt_valid;
 
 assign icache_nc_data           = {(ICACHELINE_SIZE/64){icache_resp_data[63:0]}}; // 64 bits is the size of the non-cacheable cache-line
@@ -624,6 +638,8 @@ assign itlb_tresp = '{
     xcpt_valid       : icache_tlb_resp_xcpt | icache_tlb_resp_not_mapped ,
     xcpt_cause       : icache_tlb_resp_xcpt_cause,
     guest_ppn        : icache_tlb_resp_guest_ppn ,
+    guest_implicit   : icache_tlb_resp_guest_implicit,
+    guest_pte_off    : icache_tlb_resp_guest_pte_off,
     guest_xcpt_valid : icache_tlb_resp_guest_xcpt,
     guest_xcpt_cause : INSTR_GUEST_PAGE_FAULT,
     pma              : ipma

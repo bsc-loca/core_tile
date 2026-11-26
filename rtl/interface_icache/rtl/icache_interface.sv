@@ -33,6 +33,8 @@ module icache_interface
     input logic              icache_resp_valid_i     , // ICACHE_RESP_VALID,
     input logic              icache_req_ready_i      , // ICACHE_REQ_READY,
     input logic [PPN_SIZE-1:0] icache_req_guest_ppn_i,
+    input logic              icache_req_guest_implicit_i, // guest fault was on the implicit read of a VS PTE
+    input logic [11:0]       icache_req_guest_pte_off_i , // byte offset of that PTE in icache_req_guest_ppn_i
     input logic              tlb_resp_xcp_if_i       , // TLB_RESP_XCPT_IF,
     input logic              tlb_resp_xcp_access_i   , // instruction access fault after translation
     input logic              tlb_resp_guest_xcp_if_i , // TLB_RESP_GUEST_XCPT_IF,
@@ -124,6 +126,8 @@ end
 assign resp_icache_fetch_valid = (tlb_resp_xcp_if_i | tlb_resp_xcp_access_i | tlb_resp_guest_xcp_if_i) | icache_resp_valid_i;
 assign resp_icache_fetch_o.valid =  resp_icache_fetch_valid;
 assign resp_icache_fetch_o.guest_ppn = icache_req_guest_ppn_i;
+assign resp_icache_fetch_o.guest_implicit = icache_req_guest_implicit_i;
+assign resp_icache_fetch_o.guest_pte_off = icache_req_guest_pte_off_i;
 assign resp_icache_fetch_o.instr_page_fault = tlb_resp_xcp_if_i & ~tlb_resp_xcp_access_i; 
 assign resp_icache_fetch_o.instr_access_fault = tlb_resp_xcp_if_i & tlb_resp_xcp_access_i; 
 assign resp_icache_fetch_o.instr_guest_page_fault = tlb_resp_guest_xcp_if_i; 

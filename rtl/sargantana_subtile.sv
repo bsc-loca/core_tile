@@ -88,12 +88,16 @@ module sargantana_subtile
     input  logic                            icache_resp_access_xcpt_i,
     input  logic                            icache_resp_guest_xcpt_i,
     input  logic [drac_pkg::PPN_SIZE-1:0]   icache_resp_guest_ppn_i,
+    input  logic                            icache_resp_guest_implicit_i,  // guest fault on a VS PTE read
+    input  logic [11:0]                     icache_resp_guest_pte_off_i,   // that PTE's offset in guest_ppn
 
     // iTLB interface
     output logic                            icache_tlb_resp_miss_o,
     output logic                            icache_tlb_resp_ptw_v_o,
     output logic [drac_pkg::PPN_SIZE-1:0]   icache_tlb_resp_ppn_o,
     output logic [drac_pkg::PPN_SIZE-1:0]   icache_tlb_resp_guest_ppn_o,
+    output logic                            icache_tlb_resp_guest_implicit_o,
+    output logic [11:0]                     icache_tlb_resp_guest_pte_off_o,
     output logic                            icache_tlb_resp_xcpt_o,
     output logic                            icache_tlb_resp_access_fault_o,
     output logic                            icache_tlb_resp_guest_xcpt_o,
@@ -233,6 +237,8 @@ assign icache_tlb_resp_ptw_v_o = itlb_icache_comm.tlb_ready;
 // before cutting it to the I-cache width.
 assign icache_tlb_resp_ppn_o   = itlb_icache_comm.resp.ppn;
 assign icache_tlb_resp_guest_ppn_o = itlb_icache_comm.resp.guest_ppn;
+assign icache_tlb_resp_guest_implicit_o = itlb_icache_comm.resp.guest_implicit;
+assign icache_tlb_resp_guest_pte_off_o  = itlb_icache_comm.resp.guest_pte_off;
 assign icache_tlb_resp_xcpt_o  = itlb_icache_comm.resp.xcpt.fetch;
 assign icache_tlb_resp_access_fault_o = itlb_icache_comm.resp.access_fault;
 assign icache_tlb_resp_guest_xcpt_o = itlb_icache_comm.resp.guest_xcpt.fetch;
@@ -336,6 +342,8 @@ icache_interface icache_interface_inst(
     .tlb_resp_xcp_access_i      ( icache_resp_access_xcpt_i ),
     .tlb_resp_guest_xcp_if_i    ( icache_resp_guest_xcpt_i ),
     .icache_req_guest_ppn_i     ( icache_resp_guest_ppn_i ),
+    .icache_req_guest_implicit_i( icache_resp_guest_implicit_i ),
+    .icache_req_guest_pte_off_i ( icache_resp_guest_pte_off_i ),
     .en_translation_i           ( en_translation      ),
 
     // Outputs ICache
