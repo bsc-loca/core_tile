@@ -4,7 +4,7 @@ include:
     file:
       - jobs_template.yml
   - project: 'hwdesign/verification/components/core-uvm'
-    ref: master
+    ref: ft/ci_fixes
     file:
       - scripts/ci/jobs.yml
       - scripts/ci/rules.yml
@@ -301,15 +301,18 @@ vcs:
 #    - tb/tb_torture/signatures
 
 
-uvm-regression:
+uvm-regression_vcs:
   extends:
     - .vcs_riscv
     - .uvm-regression
   stage: simulation
   rules:
+    - !reference [.uvm_rules_scheduled]
     - !reference [.uvm_rules_default]
   needs:
     - build-uvm
+  parallel:
+    !reference [.uvm_rvv_regression]
 
 dc-synthesis:
   extends: .dc_shell
