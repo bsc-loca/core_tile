@@ -4,7 +4,7 @@ include:
     file:
       - jobs_template.yml
   - project: 'hwdesign/verification/components/core-uvm'
-    ref: ft/ci_fixes
+    ref: master
     file:
       - scripts/ci/jobs.yml
       - scripts/ci/rules.yml
