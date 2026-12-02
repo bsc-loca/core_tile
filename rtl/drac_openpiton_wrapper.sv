@@ -25,6 +25,7 @@
  *  History      :
  */
 
+`include "l15.tmp.h"
 `include "hpdcache_typedef.svh"
 
  module drac_openpiton_wrapper
