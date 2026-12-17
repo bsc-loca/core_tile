@@ -7,6 +7,7 @@ include:
     ref: master
     file:
       - scripts/ci/jobs.yml
+      - scripts/ci/rules.yml
 
 ## This workflow avoids duplicate pipelines when there is an open merge request (commit_branch + merge_request) 
 ## so only the open merge request will be executed and not the commit_branch. PIPELINE_BRANCH will be used to refer to
@@ -163,8 +164,8 @@ uvm-prepare:
   extends: .uvm-prepare
   stage: linting
   rules:
-    - !reference [.rules_uvm_scheduled]
-    - !reference [.rules_uvm_smoke]
+    - !reference [.uvm_rules_scheduled]
+    - !reference [.uvm_rules_default]
 
 build-uvm:
   extends:
@@ -172,8 +173,8 @@ build-uvm:
     - .uvm-build
   stage: building
   rules:
-    - !reference [.rules_uvm_scheduled]
-    - !reference [.rules_uvm_smoke]
+    - !reference [.uvm_rules_scheduled]
+    - !reference [.uvm_rules_default]
   needs:
     - uvm-prepare
   variables:
@@ -300,15 +301,18 @@ vcs:
 #    - tb/tb_torture/signatures
 
 
-uvm-regression:
+uvm-regression_vcs:
   extends:
     - .vcs_riscv
     - .uvm-regression
   stage: simulation
   rules:
-    - !reference [.rules_uvm_smoke]
+    - !reference [.uvm_rules_scheduled]
+    - !reference [.uvm_rules_default]
   needs:
     - build-uvm
+  parallel:
+    !reference [.uvm_rvv_regression]
 
 dc-synthesis:
   extends: .dc_shell
