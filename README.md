@@ -20,9 +20,12 @@ This module includes the [Sargantana](https://gitlab.bsc.es/hwdesign/rtl/cores/s
 The following software is required to build the basic simulator internals, bootrom, and the RISC-V tests and benchmarks:
 
 - `gcc >= 10.5`
-- `riscv64-unknown-elf-gcc >= 12.0`
+- `riscv64-unknown-elf-gcc >= 12.0` (with **newlib** C library support for the full `make build-isa-tests` suite and benchmarks; note that Ubuntu's `gcc-riscv64-unknown-elf` package does not ship newlib and can only build the bare-metal `-p-` ISA tests, so use a newlib toolchain such as `riscv-gnu-toolchain`, xPack, or SiFive prebuilt builds for `-v-` tests and benchmarks)
 - `device-tree-compiler` (any recent version should work)
 - `libboost-regex-dev >= 1.53`
+- `libboost-system-dev >= 1.53` (required by Spike's `Boost::ASIO` configure check during `make sim`; not pulled in by `libboost-regex-dev` on Ubuntu 24.04)
+- `python3` (used by `simulator/bootrom/bin2hex.py` and `tb/tb_isa_tests/run-tests.py`)
+- `perl` (required by Verilator's build driver)
 
 The following table provides the simulators supported and the minimum versions:
 
