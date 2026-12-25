@@ -1,0 +1,13 @@
+{
+  "name": "Sargantana RVFI",
+  "image": "mcr.microsoft.com/devcontainers/universal:latest",
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "customizations": {
+    "codespaces": {
+      "openFiles": [
+        "README.md",
+        ".devcontainer/setup.sh"
+      ]
+    }
+  }
+}
